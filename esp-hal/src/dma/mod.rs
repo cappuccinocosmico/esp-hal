@@ -1904,7 +1904,7 @@ where
         self.do_prepare(preparation, peri)
     }
 
-    pub(crate) unsafe fn prepare_transfer<BUF: DmaRxBuffer>(
+    pub unsafe fn prepare_transfer<BUF: DmaRxBuffer>(
         &mut self,
         peri: DmaPeripheral,
         buffer: &mut BUF,
@@ -1914,7 +1914,7 @@ where
         self.do_prepare(preparation, peri)
     }
 
-    pub(crate) fn start_transfer(&mut self) -> Result<(), DmaError> {
+    pub fn start_transfer(&mut self) -> Result<(), DmaError> {
         self.rx_impl.start();
 
         if self
@@ -1927,7 +1927,7 @@ where
         }
     }
 
-    pub(crate) fn stop_transfer(&mut self) {
+    pub fn stop_transfer(&mut self) {
         self.rx_impl.stop()
     }
 
@@ -1969,12 +1969,12 @@ where
         self.rx_impl.waker()
     }
 
-    pub(crate) fn has_error(&self) -> bool {
+    pub fn has_error(&self) -> bool {
         self.pending_in_interrupts()
             .contains(DmaRxInterrupt::DescriptorError)
     }
 
-    pub(crate) fn has_dscr_empty_error(&self) -> bool {
+    pub fn has_dscr_empty_error(&self) -> bool {
         self.pending_in_interrupts()
             .contains(DmaRxInterrupt::DescriptorEmpty)
     }

@@ -49,24 +49,24 @@
 //!
 //! TDM Philips mode pulls the WS line low one BCK period before the first data bit of the first
 //! slot is sent and holds it low for 50% of the frame.
-#![doc = include_str!("tdm_slot_philips.svg")]
+#![doc = include_str!("../tdm_slot_philips.svg")]
 //! #### TDM MSB Standard
 //!
 //! MSB (most-significant bit) mode is similar to Philips mode, except the WS line is pulled low at
 //! the same time the first data bit of the first slot is sent. It is held low for 50% of the frame.
-#![doc = include_str!("tdm_slot_msb.svg")]
+#![doc = include_str!("../tdm_slot_msb.svg")]
 //! #### TDM PCM Short Standard
 //!
 //! PCM (pulse-code modulation) short mode pulls the WS line *high* one BCK period before the first
 //! data bit of the first slot is sent, keeps it high for one BCK, then pulls it low for the
 //! remainder of the frame.
-#![doc = include_str!("tdm_slot_pcm_short.svg")]
+#![doc = include_str!("../tdm_slot_pcm_short.svg")]
 //! #### TDM PCM Long Standard
 //!
 //! PCM long mode pulls the WS line *high* one BCK period before the first data bit of the first
 //! slot is sent, keeps it high until just before the last data bit of the first slot is sent, then
 //! pulls it low for the remainder of the frame.
-#![doc = include_str!("tdm_slot_pcm_long.svg")]
+#![doc = include_str!("../tdm_slot_pcm_long.svg")]
 //! Diagrams from _ESP-IDF Programming Guide_; rendered by Wavedrom.
 //!
 //! ## Examples
@@ -111,6 +111,9 @@
 //! ## Implementation State
 //!
 //! - Only TDM mode is supported.
+
+#[cfg(esp32)]
+pub mod camera;
 
 use enumset::{EnumSet, EnumSetType};
 use private::*;
@@ -1440,6 +1443,33 @@ mod private {
         fn din_signal(&self) -> InputSignal;
     }
 
+    #[cfg(esp32)]
+    pub trait ExtendedSignals: Signals {
+        fn ws_in_signal() -> InputSignal;
+        fn h_sync_signal() -> InputSignal;
+        fn v_sync_signal() -> InputSignal;
+        fn h_enable_signal() -> InputSignal;
+        fn din0_signal() -> InputSignal;
+        fn din1_signal() -> InputSignal;
+        fn din2_signal() -> InputSignal;
+        fn din3_signal() -> InputSignal;
+        fn din4_signal() -> InputSignal;
+        fn din5_signal() -> InputSignal;
+        fn din6_signal() -> InputSignal;
+        fn din7_signal() -> InputSignal;
+        fn din8_signal() -> InputSignal;
+        fn din9_signal() -> InputSignal;
+        fn din10_signal() -> InputSignal;
+        fn din11_signal() -> InputSignal;
+        fn din12_signal() -> InputSignal;
+        fn din13_signal() -> InputSignal;
+        fn din14_signal() -> InputSignal;
+        fn din15_signal() -> InputSignal;
+    }
+
+    pub trait RegisterAccess: RegisterAccessPrivate {}
+    impl<T> RegisterAccess for T where T: RegisterAccessPrivate {}
+
     #[cfg(i2s_version = "1")]
     pub trait RegisterAccessPrivate: Signals + RegBlock {
         fn enable_listen(&self, interrupts: EnumSet<I2sInterrupt>, enable: bool) {
@@ -1738,6 +1768,11 @@ mod private {
                 .modify(|_, w| unsafe { w.rx_eof_num().bits(eof_num as u32) });
 
             self.regs().conf().modify(|_, w| w.rx_start().set_bit());
+        }
+
+        fn rx_stop(&self) {
+            let i2s = self.regs();
+            i2s.conf().modify(|_, w| w.rx_start().clear_bit());
         }
 
         fn wait_for_rx_done(&self) {
@@ -2266,6 +2301,89 @@ mod private {
         }
     }
 
+    #[cfg(esp32)]
+    impl ExtendedSignals for crate::peripherals::I2S0<'_> {
+        fn ws_in_signal() -> InputSignal {
+            InputSignal::I2S0I_WS
+        }
+
+        fn h_sync_signal() -> InputSignal {
+            InputSignal::I2S0I_H_SYNC
+        }
+
+        fn v_sync_signal() -> InputSignal {
+            InputSignal::I2S0I_V_SYNC
+        }
+
+        fn h_enable_signal() -> InputSignal {
+            InputSignal::I2S0I_H_ENABLE
+        }
+
+        fn din0_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_0
+        }
+
+        fn din1_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_1
+        }
+
+        fn din2_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_2
+        }
+
+        fn din3_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_3
+        }
+
+        fn din4_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_4
+        }
+
+        fn din5_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_5
+        }
+
+        fn din6_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_6
+        }
+
+        fn din7_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_7
+        }
+
+        fn din8_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_8
+        }
+
+        fn din9_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_9
+        }
+
+        fn din10_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_10
+        }
+
+        fn din11_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_11
+        }
+
+        fn din12_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_12
+        }
+
+        fn din13_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_13
+        }
+
+        fn din14_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_14
+        }
+
+        fn din15_signal() -> InputSignal {
+            InputSignal::I2S0I_DATA_15
+        }
+    }
+
     #[cfg(soc_has_i2s1)]
     impl RegBlock for I2S1<'_> {
         fn regs(&self) -> &RegisterBlock {
@@ -2321,6 +2439,89 @@ mod private {
                     InputSignal::I2S1I_SD
                 }
             }
+        }
+    }
+
+    #[cfg(esp32)]
+    impl ExtendedSignals for crate::peripherals::I2S1<'_> {
+        fn ws_in_signal() -> InputSignal {
+            InputSignal::I2S1I_WS
+        }
+
+        fn h_sync_signal() -> InputSignal {
+            InputSignal::I2S1I_H_SYNC
+        }
+
+        fn v_sync_signal() -> InputSignal {
+            InputSignal::I2S1I_V_SYNC
+        }
+
+        fn h_enable_signal() -> InputSignal {
+            InputSignal::I2S1I_H_ENABLE
+        }
+
+        fn din0_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_0
+        }
+
+        fn din1_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_1
+        }
+
+        fn din2_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_2
+        }
+
+        fn din3_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_3
+        }
+
+        fn din4_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_4
+        }
+
+        fn din5_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_5
+        }
+
+        fn din6_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_6
+        }
+
+        fn din7_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_7
+        }
+
+        fn din8_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_8
+        }
+
+        fn din9_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_9
+        }
+
+        fn din10_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_10
+        }
+
+        fn din11_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_11
+        }
+
+        fn din12_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_12
+        }
+
+        fn din13_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_13
+        }
+
+        fn din14_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_14
+        }
+
+        fn din15_signal() -> InputSignal {
+            InputSignal::I2S1I_DATA_15
         }
     }
 
